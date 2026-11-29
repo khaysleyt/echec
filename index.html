@@ -149,6 +149,7 @@ table.ct tr.z td:nth-child(n+2){color:var(--mute);font-weight:400}
       <div class="row" style="align-items:center"><h3 style="margin:0" id="gcount">Parties</h3><button id="all" style="flex:0 0 auto">Analyser toutes</button></div>
       <div class="prog"><i id="bar"></i></div><div class="ptext" id="ptext"></div>
       <div class="games" id="games"></div>
+      <button id="more" class="hide" style="width:100%;margin-top:10px">Charger 5 parties de plus</button>
     </div>
   </div>
 </div></section>
@@ -603,27 +604,40 @@ function renderSum(){
 /* ---------- Événements ---------- */
 function go(i){stopPlay();line=null;retry=null;cur=i;renderReview()}
 function select(i){if(i!==sel){stopPlay();sel=i;cur=0;line=null;retry=null}renderList();renderReview()}
-function setGames(list){if(!list.length){setProg(0,'Aucune partie reconnue. Vérifie le format PGN.');return}gen++;games=list;setProg(0,`${list.length} partie${list.length>1?'s':''} chargée${list.length>1?'s':''}.`);sel=-1;select(0);renderSum();$('#imp').open=false}
-async function fetchCC(u){
-  const base='https://api.chess.com/pub/player/'+encodeURIComponent(u.toLowerCase());
-  const r=await fetch(base+'/games/archives');
-  if(r.status===404)throw new Error('Pseudo introuvable sur Chess.com.');
-  if(!r.ok)throw new Error('Chess.com ne répond pas, réessaie dans un moment.');
-  const arch=(await r.json()).archives||[];let gs=[];
-  for(let i=arch.length-1;i>=0&&i>=arch.length-3&&gs.length<20;i--){
-    const a=await fetch(arch[i]);if(!a.ok)continue;
-    gs=gs.concat(((await a.json()).games||[]).filter(g=>g.pgn&&(!g.rules||g.rules==='chess')).reverse());
+function setGames(list,fromCC){if(!list.length){setProg(0,'Aucune partie reconnue. Vérifie le format PGN.');return}if(!fromCC){cc=null;renderMore()}gen++;games=list;setProg(0,`${list.length} partie${list.length>1?'s':''} chargée${list.length>1?'s':''}.`);sel=-1;select(0);renderSum();$('#imp').open=false}
+/* Chess.com : on charge les parties par paquets de 5, en remontant les archives mensuelles au besoin */
+const PAGE=5;let cc=null;
+async function ccTake(n){
+  while(cc.pool.length<n&&cc.ai>=0){
+    const a=await fetch(cc.arch[cc.ai--]);if(!a.ok)continue;
+    cc.pool=cc.pool.concat(((await a.json()).games||[]).filter(g=>g.pgn&&(!g.rules||g.rules==='chess')).reverse().map(g=>g.pgn));
   }
-  if(!gs.length)throw new Error('Aucune partie récente trouvée pour ce pseudo.');
-  return gs.slice(0,20).map(g=>g.pgn).join('\n\n');
+  return cc.pool.splice(0,n);
 }
+const ccHasMore=()=>!!cc&&(cc.pool.length>0||cc.ai>=0);
+function renderMore(){const b=$('#more');b.classList.toggle('hide',!ccHasMore());b.textContent=`Charger ${PAGE} parties de plus`}
 async function loadCC(){
   const u=$('#nick').value.trim();if(!u){setProg(0,'Entre d’abord ton pseudo Chess.com.');$('#nick').focus();return}
   const b=$('#fetch');b.disabled=true;setProg(0,'Récupération de tes parties…');
-  try{const t=await fetchCC(u);setGames(parseAll(t));if(games.length)run([0])}
-  catch(e){setProg(0,e.message&&/[a-zé]/.test(e.message)&&!/fetch/i.test(e.message)?e.message:'Impossible de joindre Chess.com. Vérifie ta connexion.')}
-  b.disabled=false;
+  try{
+    const r=await fetch('https://api.chess.com/pub/player/'+encodeURIComponent(u.toLowerCase())+'/games/archives');
+    if(r.status===404)throw new Error('Pseudo introuvable sur Chess.com.');
+    if(!r.ok)throw new Error('Chess.com ne répond pas, réessaie dans un moment.');
+    const arch=(await r.json()).archives||[];cc={arch,ai:arch.length-1,pool:[]};
+    const t=await ccTake(PAGE);if(!t.length)throw new Error('Aucune partie trouvée pour ce pseudo.');
+    setGames(parseAll(t.join('\n\n')),true);if(games.length)run([0]);
+  }catch(e){cc=null;setProg(0,e.message&&/[a-zé]/.test(e.message)&&!/fetch/i.test(e.message)?e.message:'Impossible de joindre Chess.com. Vérifie ta connexion.')}
+  renderMore();b.disabled=false;
 }
+async function loadMore(){
+  if(!ccHasMore())return;const b=$('#more');b.disabled=true;b.textContent='Chargement…';
+  try{const add=parseAll((await ccTake(PAGE)).join('\n\n'));
+    if(add.length){const first=games.length;games=games.concat(add);renderList();renderSum();setProg(0,`${games.length} parties chargées.`);$(`#games [data-g="${first}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'})}
+    else setProg(0,'Plus aucune partie à charger.');
+  }catch(e){setProg(0,'Impossible de joindre Chess.com. Vérifie ta connexion.')}
+  b.disabled=false;renderMore();
+}
+$('#more').onclick=loadMore;
 $('#fetch').onclick=loadCC;
 $('#nick').addEventListener('keydown',e=>{if(e.key==='Enter')loadCC()});
 $('#load').onclick=()=>setGames(parseAll($('#pgn').value));
