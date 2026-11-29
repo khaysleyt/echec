@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyse de parties</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un entraîneur d'échecs précis et direct, qui montre plutôt qu'il ne parle
+   IDEA: la feuille de notation annotée par le coach, à côté de l'échiquier
+   PICTURE: l'échiquier en bois avec la flèche du meilleur coup, et la courbe d'avantage dessous
+   COLOUR and TYPE: bois clair/foncé, encre presque noire, rouge gaffe, orange erreur, jaune imprécision; Archivo + Inter
+   LAYOUT: import compact en haut, échiquier et revue côte à côte, bilan de tes tendances en bas */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--panel:light-dark(#f4f2ee,#1b1d21);--ink:light-dark(#16181b,#ececea);--mute:light-dark(#5b6270,#9ca3ad);--line:light-dark(#e3e0d9,#2c2f35);--lsq:#efd9b7;--dsq:#b3825a;--bl:#d7263d;--er:#ec7a00;--in:#c99a00;--ok:#2a9d5c;--gb:light-dark(#3b3e45,#0b0c0e);--gw:light-dark(#f6f6f4,#d9d9d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+h2{font-size:24px;font-weight:800;margin-bottom:12px}
+h3{font-size:17px;font-weight:600;margin-bottom:8px}
+.lead{color:var(--mute);margin:8px 0 0;max-width:64ch}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start;margin-top:20px}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+input[type=text],select,textarea{width:100%;font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:110px;font-size:14px;font-family:ui-monospace,Menlo,monospace;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}
+button,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.help{font-size:14px;color:var(--mute);margin:6px 0 0;padding-left:18px}
+.games{display:grid;gap:8px;max-height:330px;overflow:auto;margin-top:10px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;text-align:left;justify-content:stretch;padding:10px 12px;height:auto;line-height:1.35}
+.g.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.g small{color:var(--mute);font-weight:400;font-size:13px}
+.res{font-size:13px;padding:2px 8px;border-radius:99px;white-space:nowrap;align-self:start}
+.W{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.L{background:color-mix(in srgb,var(--bl) 15%,transparent);color:var(--bl)}.D{background:var(--line);color:var(--mute)}
+.review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.boardbox{max-width:600px;width:100%}
+.board{aspect-ratio:1;width:100%;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.board svg{display:block;width:100%;height:100%}
+.pw,.pb{font-size:.86px;text-anchor:middle;dominant-baseline:central;font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols 2",sans-serif;paint-order:stroke}
+.pw{fill:#fff;stroke:#2a1d12;stroke-width:.045px}.pb{fill:#1c1815;stroke:#000;stroke-width:.02px}
+.nav{display:flex;gap:8px;margin-top:10px}.nav button{flex:1}
+.info{margin-top:12px;padding:14px;border-radius:12px;background:var(--panel);min-height:84px}
+.info b.mv{font-family:Archivo,sans-serif;font-size:20px}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;color:#fff;white-space:nowrap}
+.fig{position:relative;min-height:120px;border-radius:10px;overflow:hidden;cursor:pointer}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border-radius:12px;padding:12px}
+.stat .big{font:800 clamp(26px,4vw,34px)/1 Archivo,sans-serif}
+.stat .cnt{font-size:14px;color:var(--mute);margin-top:6px}
+.me{box-shadow:inset 0 0 0 2px var(--ink)}
+.errs{display:grid;gap:6px;margin:8px 0 16px}
+.err{justify-content:flex-start;text-align:left;height:auto;padding:8px 12px;line-height:1.4;font-weight:400}
+.err b{font-weight:600}
+.moves{display:grid;grid-template-columns:3em minmax(0,1fr) minmax(0,1fr);gap:2px 4px;max-height:260px;overflow:auto;font-size:15px}
+.moves span{color:var(--mute);padding:6px 0;text-align:right;padding-right:6px}
+.moves button{min-height:34px;justify-content:flex-start;border:0;padding:0 8px;font-weight:600;background:none}
+.moves button.on{background:var(--ink);color:var(--bg)}
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+.ptext{font-size:14px;color:var(--mute);margin-top:6px;min-height:1.5em}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.bars div.r{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;margin:8px 0;font-size:15px}
+.bar{height:14px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--bl)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}th{font-weight:600;color:var(--mute);font-size:13px}
+.ins{margin:0;padding-left:18px}.ins li{margin-bottom:8px}
+.note{font-size:13px;color:var(--mute)}
+.hide{display:none!important}
+@media(max-width:900px){.review,.top{grid-template-columns:minmax(0,1fr)}.sum{grid-template-columns:minmax(0,1fr)}.boardbox{margin:0 auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+</head><body>
+
+<section class="band"><div class="wrap">
+  <h1>Analyse de tes parties</h1>
+  <p class="lead">Entre ton pseudo Chess.com : la page récupère tes dernières parties, Stockfish passe chaque coup en revue, te montre tes gaffes et le coup qu'il fallait jouer, puis repère tes erreurs récurrentes.</p>
+  <div class="top">
+    <div class="card">
+      <div class="row">
+        <div><label for="nick">Ton pseudo</label><input type="text" id="nick" placeholder="ex. MagnusCarlsen" autocomplete="off" autocapitalize="off"></div>
+        <div><label for="depth">Précision</label><select id="depth"><option value="9">Rapide</option><option value="12" selected>Normale</option><option value="15">Profonde (lent)</option></select></div>
+      </div>
+      <button class="pri" id="fetch" style="width:100%;margin-top:10px">Charger mes dernières parties Chess.com</button>
+      <details id="imp" style="margin-top:8px">
+        <summary>Ou coller un PGN à la main</summary>
+        <textarea id="pgn" placeholder="Colle ici une ou plusieurs parties au format PGN"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="pri" id="load">Charger les parties</button>
+          <label class="btn" style="margin:0">Fichier .pgn<input type="file" id="file" accept=".pgn,.txt,text/plain" multiple class="hide"></label>
+        </div>
+        <ul class="help">
+          <li>Appli Chess.com : ouvre une partie, bouton Partager, puis PGN et Copier.</li>
+          <li>Site Chess.com : Parties, Archive, coche des parties, Télécharger, puis choisis le fichier ici.</li>
+        </ul>
+      </details>
+    </div>
+    <div class="card">
+      <div class="row" style="align-items:center"><h3 style="margin:0" id="gcount">Parties</h3><button id="all" style="flex:0 0 auto">Analyser toutes</button></div>
+      <div class="prog"><i id="bar"></i></div><div class="ptext" id="ptext"></div>
+      <div class="games" id="games"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap review">
+  <div class="boardbox">
+    <div class="board" id="board"></div>
+    <div class="nav"><button id="first" aria-label="Début">⏮</button><button id="prev" aria-label="Coup précédent">◀</button><button id="next" aria-label="Coup suivant">▶</button><button id="last" aria-label="Fin">⏭</button></div>
+    <div class="info" id="info"></div>
+  </div>
+  <div>
+    <div class="row" style="align-items:center;margin-bottom:12px"><h2 style="margin:0" id="gtitle">Partie</h2><button class="pri" id="go" style="flex:0 0 auto">Analyser cette partie</button></div>
+    <div class="stats" id="stats"></div>
+    <h3>Avantage au fil de la partie</h3>
+    <div class="fig" id="fig"><svg id="graph"></svg></div>
+    <p class="note">Blanc en haut, Noir en bas. Touche la courbe pour aller à un coup.</p>
+    <h3 id="errh">Erreurs</h3>
+    <div class="errs" id="errs"></div>
+    <h3>Coups</h3>
+    <div class="moves" id="moves"></div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>Tes tendances</h2>
+  <p class="lead" id="sumlead" style="margin:0 0 18px"></p>
+  <div class="sum" id="sum"></div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const SAMPLE=`[Event "Paris"]
+[Site "Paris FRA"]
+[Date "1858.11.02"]
+[White "Paul Morphy"]
+[Black "Duke Karl / Count Isouard"]
+[Result "1-0"]
+[ECO "C41"]
+[Opening "Philidor Defense"]
+
+1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5 10.Nxb5 cxb5 11.Bxb5+ Nbd7 12.O-O-O Rd8 13.Rxd7 Rxd7 14.Rd1 Qe6 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8# 1-0`;
+const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const CLS={b:{n:'Gaffe',m:'??',c:'var(--bl)'},e:{n:'Erreur',m:'?',c:'var(--er)'},i:{n:'Imprécision',m:'?!',c:'var(--in)'}};
+const PIECE={K:'Roi',Q:'Dame',R:'Tour',B:'Fou',N:'Cavalier',O:'Roque'};
+let games=[],sel=-1,cur=0,before=false,gen=0,job=Promise.resolve(),eng=null,engP=null,engCur=null,engQ=[],sample=true;
+
+/* ---------- PGN ---------- */
+function opening(h){
+  if(h.Opening)return h.Opening;
+  if(h.ECOUrl){const n=decodeURIComponent(h.ECOUrl.split('/').pop()||'').replace(/-/g,' ').replace(/\s+\d.*$/,'').trim();if(n)return n.split(' ').slice(0,3).join(' ')}
+  return h.ECO||'Ouverture inconnue';
+}
+function parseGame(s){
+  const h={};s.replace(/^\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]\s*$/gm,(_,k,v)=>{h[k]=v.replace(/\\(.)/g,'$1');return''});
+  let mt=s.replace(/^\[.*\]\s*$/gm,' ').replace(/\{[^}]*\}/g,' ').replace(/;[^\n]*/g,' '),p;
+  do{p=mt;mt=mt.replace(/\([^()]*\)/g,' ')}while(p!==mt);
+  mt=mt.replace(/\$\d+/g,' ').replace(/\d+\.(\.\.)?/g,' ');
+  const c=new Chess();if(h.FEN&&!c.load(h.FEN))return null;
+  const fens=[c.fen()],plies=[];
+  for(let t of mt.split(/\s+/).filter(Boolean)){
+    if(/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t))break;
+    t=t.replace(/[!?]+$/,'').replace(/^0-0-0/,'O-O-O').replace(/^0-0/,'O-O');
+    const turn=c.turn(),m=c.move(t,{sloppy:true});if(!m)break;
+    plies.push({san:m.san,from:m.from,to:m.to,promo:m.promotion||'',turn});fens.push(c.fen());
+  }
+  return {h,fens,plies,white:h.White||'Blancs',black:h.Black||'Noirs',result:h.Result||'*',date:(h.UTCDate||h.Date||'').replace(/\./g,'-').replace(/-\?\?/g,''),open:opening(h),an:null};
+}
+function parseAll(txt){
+  txt=txt.replace(/\r/g,'').trim();if(!txt)return[];
+  const parts=/^\[Event /m.test(txt)?txt.split(/(?=^\[Event )/m):[txt];
+  return parts.map(parseGame).filter(g=>g&&g.plies.length);
+}
+const nick=()=>$('#nick').value.trim().toLowerCase();
+function color(g){const n=nick();if(!n)return null;if(g.white.toLowerCase()===n)return'w';if(g.black.toLowerCase()===n)return'b';return null}
+function outcome(g,col){if(!col||g.result==='*')return null;if(g.result.startsWith('1/2'))return'D';return(g.result==='1-0')===(col==='w')?'W':'L'}
+
+/* ---------- Moteur ---------- */
+function engine(){
+  if(engP)return engP;
+  engP=new Promise((res,rej)=>{
+    try{const src="importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');";
+      eng=new Worker(URL.createObjectURL(new Blob([src],{type:'application/javascript'})))}catch(e){rej(e);return}
+    const t=setTimeout(()=>rej(new Error('timeout')),30000);
+    eng.onmessage=e=>{const l=String(e.data);if(l==='uciok'){clearTimeout(t);eng.onmessage=ev=>onLine(String(ev.data));res()}};
+    eng.onerror=e=>{clearTimeout(t);rej(e)};
+    eng.postMessage('uci');
+  });
+  engP.catch(()=>{engP=null});
+  return engP;
+}
+function evalFen(fen,depth){return new Promise(r=>{engQ.push({fen,depth,r});pump()})}
+function pump(){if(engCur||!engQ.length)return;engCur=engQ.shift();engCur.s=null;eng.postMessage('position fen '+engCur.fen);eng.postMessage('go depth '+engCur.depth)}
+function onLine(l){
+  if(!engCur)return;
+  const m=l.match(/ score (cp|mate) (-?\d+)/);
+  if(m&&!/bound/.test(l))engCur.s={t:m[1],v:+m[2]};
+  if(l.startsWith('bestmove')){const c=engCur,b=l.split(' ')[1];engCur=null;c.r({s:c.s||{t:'cp',v:0},best:b&&b!=='(none)'?b:null});pump()}
+}
+const wp=s=>s.t==='mate'?(s.v>0?100:0):50+50*(2/(1+Math.exp(-0.00368208*s.v))-1);
+function phase(fen,i){if(i<20)return'o';let v=0;for(const ch of fen.split(' ')[0])v+={q:9,r:5,b:3,n:3}[ch.toLowerCase()]||0;return v<=26?'f':'m'}
+
+async function analyze(g,depth,prog,my){
+  if(g.an&&g.an.depth>=depth)return g.an;
+  await engine();eng.postMessage('ucinewgame');
+  const ev=[],N=g.fens.length;
+  for(let i=0;i<N;i++){
+    if(my!==gen)throw new Error('cancel');
+    const c=new Chess(g.fens[i]);
+    if(c.in_checkmate())ev.push({wp:0,best:null});
+    else if(c.game_over())ev.push({wp:50,best:null});
+    else{const r=await evalFen(g.fens[i],depth);ev.push({wp:wp(r.s),best:r.best})}
+    prog(i+1,N);
+  }
+  const dropAt=i=>Math.max(0,ev[i].wp-(100-ev[i+1].wp));
+  const cand=g.plies.map((p,i)=>i).filter(i=>dropAt(i)>=10&&ev[i].best!==g.plies[i].from+g.plies[i].to+g.plies[i].promo);
+  const deep=new Set(),need=[...new Set(cand.flatMap(i=>[i,i+1]))].filter(j=>ev[j].best);
+  for(let k=0;k<need.length;k++){
+    if(my!==gen)throw new Error('cancel');
+    const j=need[k],r=await evalFen(g.fens[j],Math.min(16,depth+3));ev[j]={wp:wp(r.s),best:r.best};
+    prog(N,N,`vérification des erreurs ${k+1}/${need.length}`);
+  }
+  const mv=g.plies.map((p,i)=>{
+    const b=ev[i].wp,a=100-ev[i+1].wp,uci=p.from+p.to+p.promo;
+    let drop=Math.max(0,b-a);if(ev[i].best===uci)drop=0;
+    const cls=drop>=30?'b':drop>=20?'e':drop>=10?'i':'';
+    let bestSan=null;
+    if(cls&&ev[i].best){const c=new Chess(g.fens[i]),bm=ev[i].best,m=c.move({from:bm.slice(0,2),to:bm.slice(2,4),promotion:bm[4]||'q'});bestSan=m&&m.san}
+    return{drop,cls,b,a,bestSan,best:ev[i].best,acc:Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*drop)-3.1669)),ph:phase(g.fens[i],i)};
+  });
+  const white=ev.map((e,i)=>g.fens[i].split(' ')[1]==='w'?e.wp:100-e.wp);
+  g.an={depth,mv,white};return g.an;
+}
+function side(g,col){
+  const m=g.an.mv.filter((x,i)=>g.plies[i].turn===col);
+  return{acc:m.length?m.reduce((s,x)=>s+x.acc,0)/m.length:0,b:m.filter(x=>x.cls==='b').length,e:m.filter(x=>x.cls==='e').length,i:m.filter(x=>x.cls==='i').length};
+}
+function setProg(f,t){$('#bar').style.width=(f*100).toFixed(1)+'%';$('#ptext').textContent=t}
+function run(list){
+  const my=++gen,depth=+$('#depth').value;
+  $('#go').disabled=true;
+  job=job.catch(()=>{}).then(async()=>{
+    try{
+      for(let k=0;k<list.length;k++){
+        const gi=list[k],g=games[gi];
+        await analyze(g,depth,(d,n,t)=>setProg((k+d/n)/list.length,(list.length>1?`Partie ${k+1}/${list.length} · `:'')+(t||`position ${d}/${n}`)),my);
+        renderList();if(gi===sel)renderReview();renderSum();
+      }
+      if(my===gen)setProg(1,'Analyse terminée.');
+    }catch(e){if(e.message!=='cancel')setProg(0,"Le moteur Stockfish n'a pas pu se charger. Vérifie ta connexion et réessaie.")}
+    if(my===gen)$('#go').disabled=false;
+  });
+}
+
+/* ---------- Échiquier ---------- */
+const flipped=()=>{const g=games[sel];return g&&color(g)==='b'};
+function ctr(sq,fl){const f=sq.charCodeAt(0)-97,r=+sq[1];return[(fl?7-f:f)+.5,(fl?r-1:8-r)+.5]}
+function arrow(a,b,col,fl){
+  const p=ctr(a,fl),q=ctr(b,fl),dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,tx=q[0]-ux*.12,ty=q[1]-uy*.12,hx=tx-ux*.38,hy=ty-uy*.38,w=.27;
+  return`<g opacity=".88"><line x1="${p[0]}" y1="${p[1]}" x2="${hx}" y2="${hy}" stroke="${col}" stroke-width=".17" stroke-linecap="round"/><polygon points="${tx},${ty} ${hx-uy*w},${hy+ux*w} ${hx+uy*w},${hy-ux*w}" fill="${col}"/></g>`;
+}
+function boardSvg(fen,hl,arrows){
+  const fl=flipped(),rows=fen.split(' ')[0].split('/');let sq='',pc='',co='';
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+    const f=fl?7-x:x,r=fl?y+1:8-y,n='abcdefgh'[f]+r;
+    sq+=`<rect x="${x}" y="${y}" width="1" height="1" fill="var(${(x+y)%2?'--dsq':'--lsq'})"/>`;
+    if(hl.includes(n))sq+=`<rect x="${x}" y="${y}" width="1" height="1" fill="rgba(255,214,10,.42)"/>`;
+    if(x===0)co+=`<text x=".06" y="${y+.22}" font-size=".2" fill="${y%2?'#efd9b7':'#8a6040'}" font-family="Inter,sans-serif">${r}</text>`;
+    if(y===7)co+=`<text x="${x+.82}" y="7.94" font-size=".2" fill="${x%2?'#8a6040':'#efd9b7'}" font-family="Inter,sans-serif">${'abcdefgh'[f]}</text>`;
+  }
+  rows.forEach((row,r)=>{let f=0;for(const ch of row){if(/\d/.test(ch)){f+=+ch;continue}
+    const x=fl?7-f:f,y=fl?7-r:r;pc+=`<text x="${x+.5}" y="${y+.54}" class="${ch<'a'?'pw':'pb'}">${G[ch.toLowerCase()]}︎</text>`;f++}});
+  return`<svg viewBox="0 0 8 8" role="img" aria-label="Échiquier">${sq}${co}${pc}${arrows.map(a=>arrow(a[0],a[1],a[2],fl)).join('')}</svg>`;
+}
+
+/* ---------- Rendu ---------- */
+function renderList(){
+  $('#gcount').textContent=games.length?`${games.length} partie${games.length>1?'s':''}`:'Aucune partie';
+  $('#all').disabled=!games.length;
+  $('#games').innerHTML=games.map((g,i)=>{
+    const col=color(g),o=outcome(g,col),s=g.an&&col?side(g,col):null;
+    const w=col==='w'?`<b>${esc(g.white)}</b>`:esc(g.white),b=col==='b'?`<b>${esc(g.black)}</b>`:esc(g.black);
+    return`<button class="g${i===sel?' on':''}" data-g="${i}"><span>${w} – ${b}<br><small>${esc(g.date)} · ${esc(g.open)}${s?` · précision ${Math.round(s.acc)} %`:g.an?' · analysée':''}</small></span>${o?`<span class="res ${o}">${{W:'Victoire',L:'Défaite',D:'Nulle'}[o]}</span>`:`<span class="res D">${esc(g.result)}</span>`}</button>`;
+  }).join('')||'<p class="note">Colle tes parties à gauche pour commencer.</p>';
+}
+function renderReview(){
+  const g=games[sel];
+  if(!g){$('#board').innerHTML=boardSvg('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w',[],[]);$('#info').textContent='';return}
+  const an=g.an,col=color(g),N=g.plies.length;cur=Math.max(0,Math.min(N,cur));
+  $('#gtitle').textContent=`${g.white} – ${g.black}`;
+  $('#go').textContent=an?'Analyser à nouveau':'Analyser cette partie';
+  const p=g.plies[cur-1],m=an&&cur>0?an.mv[cur-1]:null;
+  if(before&&m&&m.cls&&m.best){
+    $('#board').innerHTML=boardSvg(g.fens[cur-1],[],[[p.from,p.to,'#d7263d'],[m.best.slice(0,2),m.best.slice(2,4),'#1f9d55']]);
+  }else{before=false;$('#board').innerHTML=boardSvg(g.fens[cur],p?[p.from,p.to]:[],[])}
+  let h;
+  if(!p)h=`<b class="mv">Position de départ</b><div class="note">${an?'Avance coup par coup, ou touche une erreur dans la liste.':'Lance l’analyse pour voir tes erreurs.'}</div>`;
+  else{
+    const no=Math.ceil(cur/2)+(p.turn==='w'?'.':'…'),who=p.turn===col?'Tu as joué':(p.turn==='w'?'Les Blancs jouent':'Les Noirs jouent');
+    h=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b class="mv">${no} ${esc(p.san)}</b>${m&&m.cls?`<span class="tag" style="background:${CLS[m.cls].c}">${CLS[m.cls].n}</span>`:''}</div>`;
+    if(m){
+      h+=`<div class="note">${who} ${esc(p.san)} · chances de gain ${Math.round(m.b)} % → ${Math.round(m.a)} %</div>`;
+      if(m.cls&&m.bestSan)h+=`<div style="margin-top:6px">Meilleur coup : <b>${esc(m.bestSan)}</b> <button id="tog" style="margin-left:6px;min-height:36px">${before?'Voir après le coup':'Voir la flèche'}</button></div>${before?'<div class="note">Rouge : coup joué · vert : meilleur coup</div>':''}`;
+    }else h+=`<div class="note">Pas encore analysé.</div>`;
+  }
+  $('#info').innerHTML=h;
+  const tg=$('#tog');if(tg)tg.onclick=()=>{before=!before;renderReview()};
+  // stats
+  if(an){
+    const ws=side(g,'w'),bs=side(g,'b'),st=(n,s,c)=>`<div class="stat${col===c?' me':''}"><div class="note">${esc(n)}${col===c?' (toi)':''}</div><div class="big">${Math.round(s.acc)} %</div><div class="cnt">précision · <span style="color:var(--bl)">${s.b} ??</span> · <span style="color:var(--er)">${s.e} ?</span> · <span style="color:var(--in)">${s.i} ?!</span></div></div>`;
+    $('#stats').innerHTML=st(g.white,ws,'w')+st(g.black,bs,'b');
+  }else $('#stats').innerHTML=`<div class="stat" style="grid-column:1/-1"><div class="note">${esc(g.open)} · ${N} demi-coups · ${esc(g.result)}</div>Appuie sur « Analyser cette partie ». Compte 30 s à 2 min selon la longueur et la précision.</div>`;
+  // erreurs
+  $('#errh').textContent=col?'Tes erreurs':'Erreurs des deux joueurs';
+  if(an){
+    const list=an.mv.map((x,i)=>({x,i})).filter(o=>o.x.cls&&(!col||g.plies[o.i].turn===col));
+    $('#errs').innerHTML=list.map(({x,i})=>{const q=g.plies[i];return`<button class="err" data-go="${i+1}"><span><span class="tag" style="background:${CLS[x.cls].c}">${CLS[x.cls].m}</span> <b>${Math.ceil((i+1)/2)}${q.turn==='w'?'.':'…'} ${esc(q.san)}</b>${x.bestSan?` · il fallait <b>${esc(x.bestSan)}</b>`:''} <span class="note">· ${Math.round(x.b)} % → ${Math.round(x.a)} %</span></span></button>`}).join('')||'<p class="note">Aucune erreur notable. Belle partie !</p>';
+  }else $('#errs').innerHTML='<p class="note">Lance l’analyse pour les voir.</p>';
+  // coups
+  let mh='';for(let i=0;i<N;i+=2){
+    const cell=j=>{if(j>=N)return'<i></i>';const c=an&&an.mv[j].cls;return`<button data-i="${j+1}" class="${cur===j+1?'on':''}" ${c?`style="color:${cur===j+1?'':CLS[c].c}"`:''}>${esc(g.plies[j].san)}${c?CLS[c].m:''}</button>`};
+    if(g.plies[i].turn==='b'&&i===0){mh+=`<span>1.</span><i></i>${cell(0)}`;i--;continue}
+    mh+=`<span>${Math.ceil((i+1)/2)}.</span>${cell(i)}${cell(i+1)}`;
+  }
+  $('#moves').innerHTML=mh;
+  const on=$('#moves .on');if(on)on.scrollIntoView({block:'nearest'});
+  drawGraph();
+}
+const svg=$('#graph');
+function drawGraph(){
+  const g=games[sel],W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  if(!g||!g.an){svg.innerHTML=`<rect width="${W}" height="${H}" fill="var(--panel)"/><text x="${W/2}" y="${H/2}" text-anchor="middle" dominant-baseline="central" fill="var(--mute)" font-size="14">La courbe apparaîtra après l’analyse</text>`;return}
+  const v=g.an.white,N=v.length,X=i=>N>1?i/(N-1)*W:0,Y=p=>H-p/100*H,col=color(g);
+  const pts=v.map((p,i)=>`${X(i).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
+  const dots=g.an.mv.map((m,i)=>m.cls&&m.cls!=='i'&&(!col||g.plies[i].turn===col)?`<circle cx="${X(i+1)}" cy="${Y(v[i+1])}" r="4.5" fill="${CLS[m.cls].c}" stroke="#fff" stroke-width="1.5"/>`:'').join('');
+  svg.innerHTML=`<rect width="${W}" height="${H}" fill="var(--gb)"/><polygon points="0,${H} ${pts} ${W},${H}" fill="var(--gw)"/><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="#888" stroke-dasharray="3 4"/><line x1="${X(cur)}" x2="${X(cur)}" y1="0" y2="${H}" stroke="#4c8dff" stroke-width="2"/>${dots}`;
+}
+const ro=new ResizeObserver(drawGraph);ro.observe($('#fig'));
+svg.addEventListener('click',e=>{const g=games[sel];if(!g)return;const r=svg.getBoundingClientRect();cur=Math.round((e.clientX-r.left)/r.width*g.plies.length);before=false;renderReview()});
+
+function renderSum(){
+  const rows=[];games.forEach(g=>{const c=color(g);if(g.an&&c)rows.push({g,c})});
+  if(!nick()){$('#sumlead').textContent='Entre ton pseudo pour que je sache quelles erreurs sont les tiennes.';$('#sum').innerHTML='';return}
+  if(!rows.length){$('#sumlead').textContent='Analyse quelques-unes de tes parties (bouton « Analyser toutes ») pour voir tes erreurs récurrentes.';$('#sum').innerHTML='';return}
+  let acc=0,n=0;const ph={o:[0,0],m:[0,0],f:[0,0]},pcs={},op={};let wasted=0,bl=0;
+  rows.forEach(({g,c})=>{
+    const s=side(g,c);acc+=s.acc;n++;
+    const k=g.open;op[k]=op[k]||{n:0,w:0,e:0};op[k].n++;if(outcome(g,c)==='W')op[k].w++;op[k].e+=s.b+s.e;
+    g.an.mv.forEach((m,i)=>{if(g.plies[i].turn!==c)return;ph[m.ph][1]++;
+      if(m.cls==='b'||m.cls==='e'){ph[m.ph][0]++;const L=PIECE[g.plies[i].san[0]]||'Pion';pcs[L]=(pcs[L]||0)+1}
+      if(m.cls==='b'){bl++;if(m.b>=70)wasted++}});
+  });
+  const rate=k=>ph[k][1]?ph[k][0]/ph[k][1]*10:0,names={o:'Ouverture',m:'Milieu',f:'Finale'},mx=Math.max(.01,...['o','m','f'].map(rate));
+  const worst=['o','m','f'].filter(k=>ph[k][1]).sort((a,b)=>rate(b)-rate(a))[0];
+  const topP=Object.entries(pcs).sort((a,b)=>b[1]-a[1])[0];
+  const ins=[];
+  if(worst&&ph[worst][0])ins.push(`C’est en <b>${names[worst].toLowerCase()}</b> que tu fais le plus d’erreurs : ${rate(worst).toFixed(1)} pour 10 coups.`);
+  if(wasted)ins.push(`<b>${wasted}</b> de tes ${bl} gaffes sont arrivées alors que tu avais plus de 70 % de chances de gagner. Ralentis quand tu es devant.`);
+  if(topP&&topP[1]>1)ins.push(`Tes erreurs viennent le plus souvent de coups de <b>${topP[0].toLowerCase()}</b> (${topP[1]} fois). Vérifie ses cases d’arrivée avant de jouer.`);
+  if(!ins.length)ins.push('Pas de schéma net pour l’instant : analyse plus de parties pour affiner.');
+  $('#sumlead').textContent=`Sur ${n} partie${n>1?'s':''} analysée${n>1?'s':''} · précision moyenne ${Math.round(acc/n)} %`;
+  const ops=Object.entries(op).sort((a,b)=>b[1].n-a[1].n).slice(0,6);
+  $('#sum').innerHTML=`<div><h3>À retenir</h3><ul class="ins">${ins.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+  <div class="bars"><h3>Erreurs pour 10 coups, par phase</h3>${['o','m','f'].map(k=>`<div class="r"><span>${names[k]}</span><span class="bar"><i style="width:${rate(k)/mx*100}%"></i></span><span class="num">${ph[k][1]?rate(k).toFixed(1):'–'}</span></div>`).join('')}<p class="note">Gaffes et erreurs uniquement, imprécisions exclues.</p></div>
+  <div><h3>Par ouverture</h3><table class="stack"><thead><tr><th>Ouverture</th><th class="num">Parties</th><th class="num">Victoires</th><th class="num">Erreurs/partie</th></tr></thead><tbody>${ops.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="num">${o.n}</td><td class="num">${Math.round(o.w/o.n*100)} %</td><td class="num">${(o.e/o.n).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- Événements ---------- */
+function select(i){if(i!==sel){sel=i;cur=0;before=false}renderList();renderReview()}
+function setGames(list){if(!list.length){setProg(0,'Aucune partie reconnue. Vérifie le format PGN.');return}gen++;games=list;sample=false;setProg(0,`${list.length} partie${list.length>1?'s':''} chargée${list.length>1?'s':''}.`);select(0);renderSum();$('#imp').open=false}
+async function fetchCC(u){
+  const base='https://api.chess.com/pub/player/'+encodeURIComponent(u.toLowerCase());
+  const r=await fetch(base+'/games/archives');
+  if(r.status===404)throw new Error('Pseudo introuvable sur Chess.com.');
+  if(!r.ok)throw new Error('Chess.com ne répond pas, réessaie dans un moment.');
+  const arch=(await r.json()).archives||[];let gs=[];
+  for(let i=arch.length-1;i>=0&&i>=arch.length-3&&gs.length<20;i--){
+    const a=await fetch(arch[i]);if(!a.ok)continue;
+    gs=gs.concat(((await a.json()).games||[]).filter(g=>g.pgn&&(!g.rules||g.rules==='chess')).reverse());
+  }
+  if(!gs.length)throw new Error('Aucune partie récente trouvée pour ce pseudo.');
+  return gs.slice(0,20).map(g=>g.pgn).join('\n\n');
+}
+async function loadCC(){
+  const u=$('#nick').value.trim();if(!u){setProg(0,'Entre d’abord ton pseudo Chess.com.');$('#nick').focus();return}
+  const b=$('#fetch');b.disabled=true;setProg(0,'Récupération de tes parties…');
+  try{const t=await fetchCC(u);setGames(parseAll(t));if(games.length)run([0])}
+  catch(e){setProg(0,e.message&&/[a-zé]/.test(e.message)&&!/fetch/i.test(e.message)?e.message:'Impossible de joindre Chess.com. Vérifie ta connexion.')}
+  b.disabled=false;
+}
+$('#fetch').onclick=loadCC;
+$('#nick').addEventListener('keydown',e=>{if(e.key==='Enter')loadCC()});
+$('#load').onclick=()=>setGames(parseAll($('#pgn').value));
+$('#file').onchange=async e=>{let t='';for(const f of e.target.files)t+=(await f.text())+'\n\n';setGames(parseAll(t));e.target.value=''};
+$('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(b)select(+b.dataset.g)};
+$('#go').onclick=()=>{if(sel>=0){if(games[sel].an)games[sel].an=null;run([sel])}};
+$('#all').onclick=()=>{const l=games.map((g,i)=>i).filter(i=>!games[i].an);run(l.length?l:games.map((g,i)=>i))};
+$('#errs').onclick=e=>{const b=e.target.closest('[data-go]');if(b){cur=+b.dataset.go;before=true;renderReview();$('#board').scrollIntoView({block:'nearest',behavior:'smooth'})}};
+$('#moves').onclick=e=>{const b=e.target.closest('[data-i]');if(b){cur=+b.dataset.i;before=false;renderReview()}};
+const step=d=>{const g=games[sel];if(!g)return;cur=d==='f'?0:d==='l'?g.plies.length:cur+d;before=false;renderReview()};
+$('#first').onclick=()=>step('f');$('#last').onclick=()=>step('l');$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+$('#nick').oninput=()=>{LS.set('cn-nick',$('#nick').value.trim());renderList();renderReview();renderSum()};
+$('#depth').onchange=()=>LS.set('cn-depth',$('#depth').value);
+
+/* ---------- Démarrage ---------- */
+$('#nick').value=LS.get('cn-nick')||'';const d=LS.get('cn-depth');if(d&&$('#depth option[value="'+d+'"]'))$('#depth').value=d;
+if(typeof Chess==='undefined'){setProg(0,'Impossible de charger la bibliothèque d’échecs. Recharge la page.')}
+else{games=parseAll(SAMPLE);sel=0;setProg(0,'Exemple : la partie de l’Opéra (Morphy, 1858). Entre ton pseudo pour charger tes parties.');renderList();renderReview();renderSum();if(nick())loadCC()}
+}
+</script>
+</body></html>
