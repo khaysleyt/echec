@@ -9,3 +9,4 @@ Page d'analyse de parties d'échecs (`index.html`), façon « Bilan de partie »
 - tendances sur plusieurs parties.
 
 Moteur : Stockfish.js (GPL). Pièces : jeu « cburnett » de Colin M.L. Burnett (CC BY-SA 3.0 / GPL).
+Ouvertures : positions de la base ECO du paquet npm `chess-openings` (WTFPL).
