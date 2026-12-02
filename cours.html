@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cours d’ouvertures</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un prof d'échecs patient qui explique chaque coup en une phrase
+   IDEA: le carnet de répertoire du joueur de club, un arbre de variantes qu'on rejoue
+   PICTURE: l'échiquier avec la bulle du coach, comme la revue de partie
+   COLOUR and TYPE: mêmes bois, encre et vert que l'analyse; Archivo + Inter
+   LAYOUT: choix du cours en haut, échiquier + coach à gauche, arbre des variantes à droite */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--panel:light-dark(#f4f2ee,#1b1d21);--card:light-dark(#ffffff,#24272c);--ink:light-dark(#16181b,#ececea);--mute:light-dark(#5b6270,#9ca3ad);--line:light-dark(#e3e0d9,#2f3238);--lsq:#efd9b7;--dsq:#b3825a;--ok:#5d9a2f;--bad:#d7263d;--hint:#ec7a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,40px) max(4vw,16px) 24px}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,44px);font-weight:800}
+h2{font-size:20px;font-weight:800}
+h3{font-size:14px;font-weight:700;color:var(--mute);margin:16px 0 6px}
+a{color:inherit}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--mute);text-decoration:none}
+.lead{color:var(--mute);margin:8px 0 0;max-width:68ch}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
+.picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px;max-width:720px}
+.pick{flex-direction:column;align-items:flex-start;text-align:left;height:auto;padding:12px 14px;border-radius:14px;line-height:1.3}
+.pick b{font:800 19px Archivo,sans-serif}.pick small{color:var(--mute);font-weight:400;font-size:13.5px}
+.pick.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pick .bar{height:5px;width:100%;background:var(--line);border-radius:99px;margin-top:8px;overflow:hidden}.pick .bar i{display:block;height:100%;background:var(--ok)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:28px;align-items:start}
+.stage{max-width:620px;width:100%;margin:0 auto}
+.coachrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:end;margin-bottom:10px}
+.avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#7fb24a,#3f6e1e);box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.avatar img{width:38px;height:38px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.bubble{position:relative;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 6px 18px rgba(0,0,0,.14);min-height:96px}
+.bubble::before{content:"";position:absolute;left:-9px;bottom:20px;border:9px solid transparent;border-right-color:var(--card);border-left:0}
+.bubble .t{display:flex;align-items:center;gap:8px;font:700 16px/1.25 Inter,sans-serif}
+.bubble .t .dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:800}
+.bubble p{margin:4px 0 0;font-size:14.5px;line-height:1.45}
+.bubble .plan{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--panel);font-size:13.5px;line-height:1.45}
+.board{aspect-ratio:1;width:100%;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.board svg{display:block;width:100%;height:100%}
+.board.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.strip{display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;padding:8px 0 2px;scroll-behavior:smooth}
+.strip::-webkit-scrollbar{display:none}
+.strip span{flex:none;color:var(--mute);padding:0 2px 0 8px;font-size:14px}
+.strip b{flex:none;padding:4px 7px;border-radius:6px;font-size:16px;white-space:nowrap}
+.strip b.on{background:var(--line);box-shadow:inset 0 -3px 0 var(--ink)}.strip b.fut{opacity:.35}
+.actbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr);gap:6px;margin-top:8px;align-items:center}
+.actbar button{flex-direction:column;gap:3px;min-height:58px;font-size:12.5px;border:0;background:none;color:var(--mute);padding:4px 2px;line-height:1.1}
+.actbar button svg{width:23px;height:23px}
+.actbar button.go{background:var(--ok);color:#fff;font:800 clamp(15px,4.6vw,19px)/1.05 Archivo,Inter,sans-serif;border-radius:12px;box-shadow:0 4px 0 #3e6b1d}
+.actbar button.go:active{transform:translateY(2px);box-shadow:0 2px 0 #3e6b1d}
+.mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--panel);border-radius:12px;padding:4px;gap:4px;margin-bottom:10px}
+.mode button{border:0;background:none;min-height:40px;font-size:14px}
+.mode button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tree{background:var(--panel);border-radius:14px;padding:6px 14px 14px}
+.ln{width:100%;justify-content:flex-start;text-align:left;border:0;background:none;padding:8px 10px;height:auto;min-height:46px;border-radius:10px;font-weight:600;line-height:1.3}
+.ln.on{background:var(--card);box-shadow:0 1px 5px rgba(0,0,0,.12)}
+.ln .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:#fff}
+.ln .ck.done{background:var(--ok);border-color:var(--ok)}
+.ln small{display:block;color:var(--mute);font-weight:400;font-size:12.5px}
+.note{font-size:13px;color:var(--mute)}
+.done-card{text-align:center;padding:6px 0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.actbar{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}}
+@media(max-width:600px){.picker{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pick b{font-size:16px}.coachrow{grid-template-columns:42px minmax(0,1fr);gap:10px}.avatar{width:42px;height:42px}.avatar img{width:30px;height:30px}}
+@media(prefers-reduced-motion:reduce){.board.shake{animation:none}.strip{scroll-behavior:auto}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+</head><body>
+<section class="band"><div class="wrap">
+  <a class="back" href="./">‹ Analyse de parties</a>
+  <h1>Cours d’ouvertures</h1>
+  <p class="lead">Choisis une ouverture, puis une réponse de l’adversaire. En mode <b>Apprendre</b>, le coach explique chaque coup. En mode <b>S’entraîner</b>, c’est toi qui joues tes coups sur l’échiquier.</p>
+  <div class="picker" id="picker"></div>
+  <p class="lead" id="intro" style="font-size:15px"></p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap main">
+  <div class="stage">
+    <div class="mode" role="tablist"><button data-m="learn" class="on">Apprendre</button><button data-m="train">S’entraîner</button></div>
+    <div class="coachrow"><div class="avatar" id="avatar"></div><div class="bubble" id="coach" aria-live="polite"></div></div>
+    <div class="board" id="board"></div>
+    <div class="strip" id="strip"></div>
+    <div class="actbar">
+      <button id="aPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Retour</button>
+      <button id="aHint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Indice</button>
+      <button id="aRestart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>Rejouer</button>
+      <button id="aNext" class="go">Suivant</button>
+    </div>
+  </div>
+  <div>
+    <div class="tree" id="tree"></div>
+    <p class="note" style="margin-top:10px">Ta progression est gardée sur cet appareil. Une ligne est cochée quand tu l’as jouée sans erreur en mode S’entraîner.</p>
+  </div>
+</div></section>
+<script>
+const COURSES=[
+{id:'qg',name:'Gambit Dame',side:'w',sub:'avec les Blancs · 1.d4 d5 2.c4',
+intro:'Tu joues 1.d4 puis 2.c4 : tu proposes un pion pour attirer le pion d5 loin du centre. Ce n’est pas un vrai sacrifice, tu le récupères presque toujours. Voici chaque réponse de l’adversaire et comment y répondre.',
+lines:[
+{g:'2…e6 · Gambit Dame refusé',n:'Variante d’échange',m:`d4 {Tu prends le centre et tu ouvres la diagonale de ton fou c1.} d5 c4 {Le Gambit Dame : tu attaques d5 avec un pion de côté pour gagner le centre.} e6 {Noir refuse et garde d5 solidement. Le défaut : son fou c8 est enfermé derrière e6.} Nc3 {Tu ajoutes une deuxième attaque sur d5.} Nf6 {Noir défend d5 une fois de plus.} cxd5 {La variante d’échange : tu fixes la structure de pions, ton plan sera simple et clair.} exd5 Bg5 {Tu cloues le cavalier f6, qui défend d5.} c6 {Noir consolide d5 et ouvre une case pour sa dame.} e3 {Libère ton fou f1 et renforce d4.} Be7 Bd3 {Ton fou vise h7, devant le roi noir.} Nbd7 Qc2 {La dame soutient le fou sur la diagonale b1-h7 et empêche …Ff5.} O-O Nf3 Re8 O-O {Ton roi est à l’abri. Le plan : Tab1, b4 puis b5 pour attaquer c6. C’est l’attaque de minorité.} Nf8`,
+plan:'Attaque de minorité : Tab1, b4, b5 et bxc6 pour laisser à Noir un pion faible en c6. Le fou d3 et la dame c2 gardent un œil sur le roque noir.'},
+{g:'2…e6 · Gambit Dame refusé',n:'3…Fe7 : le Fou en f4',m:`d4 d5 c4 e6 Nc3 Be7 {Noir développe son fou avant le cavalier, pour éviter le clouage Fg5.} Nf3 {Développement normal : ton cavalier contrôle d4 et e5.} Nf6 Bf4 {Puisque Fg5 n’est plus intéressant, ton fou se place sur une belle diagonale, hors de la chaîne de pions.} O-O e3 {Solide : ta structure soutient d4 et libère le fou f1.} c5 {Noir attaque ton centre, c’est son meilleur plan.} dxc5 {Tu prends : Noir doit perdre un temps pour récupérer le pion.} Bxc5 Qc2 {La dame contrôle e4 et prépare Td1.} Nc6 a3 {Prépare b4 pour gagner de la place à l’aile dame.}`,
+plan:'Développe tout (Td1, Fe2, O-O), puis vise le pion d5 et la colonne d ouverte. Si Noir laisse un pion isolé en d5, bloque-le avec un cavalier en d4.'},
+{g:'2…e6 · Gambit Dame refusé',n:'3…c5 : la Tarrasch',m:`d4 d5 c4 e6 Nc3 c5 {La défense Tarrasch : Noir accepte un pion isolé en d5 en échange d’un jeu actif.} cxd5 {Tu forces la structure.} exd5 Nf3 Nc6 g3 {Ton fou va en g2, où il frappera directement le pion d5.} Nf6 Bg2 Be7 O-O O-O {Les deux camps ont roqué. Le pion d5 est la cible.}`,
+plan:'Le pion d5 isolé est ta cible : le fou g2 le vise déjà. Échange en c5 (dxc5) au bon moment, place un cavalier en d4 devant le pion isolé, et échange les pièces : en finale, le pion isolé est faible.'},
+{g:'2…dxc4 · Gambit Dame accepté',n:'Ligne principale',m:`d4 d5 c4 dxc4 {Noir accepte le pion. Mais il ne pourra pas le garder.} e3 {Tu ouvres la diagonale de ton fou f1 pour reprendre en c4.} Nf6 Bxc4 {Tu as récupéré ton pion, avec un beau centre et un fou actif.} e6 Nf3 c5 {Noir attaque ton centre, comme toujours dans cette ouverture.} O-O {Mets d’abord ton roi à l’abri.} a6 {Noir prépare …b5 pour chasser ton fou.} Qe2 {La dame prépare Td1 et soutient une future poussée e4.} b5 Bb3 {Le fou reste sur la diagonale a2-g8 et vise e6.} Bb7 Rd1 {Ta tour s’installe en face de la dame noire, sur la colonne d.}`,
+plan:'Pousse e3-e4 dès que possible pour profiter de ton centre, et garde ton fou sur la diagonale b3-e6. Ta tour en d1 met la pression sur la colonne d.'},
+{g:'2…dxc4 · Gambit Dame accepté',n:'Piège : 3…b5? garde le pion',m:`d4 d5 c4 dxc4 e3 b5 {Une erreur fréquente : Noir veut garder son pion avec …b5.} a4 {Tu attaques tout de suite la chaîne de pions.} c6 {Noir défend b5.} axb5 cxb5 Qf3 {Et voilà : ta dame attaque la tour a8 sur la longue diagonale, et le cavalier b8 aussi. Noir perd une pièce !}`,
+plan:'Retiens le schéma : a4, axb5, puis Df3 vise a8. Si Noir s’accroche au pion c4, attaque toujours sa chaîne avec a4 et b3.'},
+{g:'2…dxc4 · Gambit Dame accepté',n:'3…e5 : contre-attaque au centre',m:`d4 d5 c4 dxc4 e3 e5 {Noir frappe ton centre tout de suite.} Bxc4 {Tu reprends ton pion en développant.} exd4 exd4 {Tu reprends avec le pion : tu as un pion isolé en d4, mais un jeu très actif.} Bb4+ Nc3 {Tu bloques l’échec en développant.} Nf6 Nf3 O-O O-O`,
+plan:'Avec un pion isolé en d4, il faut attaquer : pièces actives (Fg5, Te1, Dd3), et pousse d4-d5 si ça ouvre le jeu. Évite les échanges de pièces.'},
+{g:'2…c6 · Défense slave',n:'4…dxc4 : la Slave',m:`d4 d5 c4 c6 {La Slave : Noir défend d5 avec un pion sans enfermer son fou c8.} Nf3 Nf6 Nc3 {Tu développes en mettant la pression sur d5.} dxc4 {Noir prend le pion maintenant que …b5 peut le défendre.} a4 {Indispensable : tu empêches …b5, qui garderait le pion.} Bf5 {Le fou sort avant …e6, c’est l’idée de la Slave.} e3 {Tu prépares Fxc4.} e6 Bxc4 {Pion récupéré.} Bb4 O-O O-O Qe2 {La dame prépare e3-e4 pour chasser le fou f5.}`,
+plan:'Ton objectif est de pousser e4 (préparé par De2 et Td1) : ça chasse le fou f5 et te donne un grand centre.'},
+{g:'2…c6 · Défense slave',n:'4…e6 : la Semi-Slave',m:`d4 d5 c4 c6 Nf3 Nf6 Nc3 e6 {La Semi-Slave : très solide, Noir accepte d’enfermer son fou c8.} e3 {Solide : tu soutiens d4 et prépares Fd3.} Nbd7 Bd3 dxc4 {Noir prend quand ton fou a bougé : tu perds un temps pour reprendre.} Bxc4 b5 {Noir gagne du temps sur ton fou et prépare …Fb7.} Bd3 Bb7 O-O`,
+plan:'Pousse e3-e4 dès que possible pour gagner le centre. Noir voudra jouer …c5 : sois prêt à ouvrir le jeu pendant que ton roi est en sécurité.'},
+{g:'2…e5 · Contre-gambit Albin',n:'Ligne principale',m:`d4 d5 c4 e5 {Le contre-gambit Albin : Noir sacrifie un pion pour l’initiative.} dxe5 {Prends le pion !} d4 {Le pion d4 gêne ton développement.} Nf3 {Le bon coup. Attention : ne joue jamais 4.e3? à cause de 4…Fb4+ 5.Fd2 dxe3! et le piège de Lasker (6.Fxb4?? exf2+ 7.Re2 fxg1=C+!).} Nc6 g3 {Ton fou ira en g2 sur la longue diagonale.} Be6 Nbd2 {Ce cavalier contrôle c4 et e4.} Qd7 Bg2 O-O-O O-O {Noir a roqué grand : tu attaqueras à l’aile dame avec a3, b4 et b5.}`,
+plan:'Garde ton pion e5 et attaque le roi noir (roqué grand) avec tes pions : a3, b4, b5. Ton fou g2 et le pion c4 frappent déjà vers b7.'},
+{g:'2…Cc6 · Défense Tchigorine',n:'Ligne principale',m:`d4 d5 c4 Nc6 {La Tchigorine : Noir développe et met la pression sur d4.} Nf3 {Défend d4 en développant.} Bg4 {Noir cloue ton cavalier qui défend d4.} cxd5 {Tu prends d5 d’abord.} Bxf3 gxf3 {Ta structure est abîmée, mais tu as les deux fous, un vrai avantage à long terme.} Qxd5 e3 e5 Nc3 {Tu gagnes un temps sur la dame.} Bb4 Bd2 Bxc3 bxc3`,
+plan:'Tes deux fous sont ton atout : ouvre le jeu (c4, Tb1, Fe2) pour leur donner de l’espace, et vise le pion b7.'},
+{g:'2…Cf6 · Défense Marshall',n:'Ligne principale',m:`d4 d5 c4 Nf6 {Un coup peu précis : il laisse d5 sans soutien.} cxd5 Nxd5 e4 {Tu chasses le cavalier en prenant tout le centre.} Nf6 Nc3 {Développement : tu as deux pions au centre, Noir aucun.} e6 Nf3 Be7 Bd3 O-O O-O`,
+plan:'Ton grand centre (d4 et e4) est un gros avantage. Développe tout, puis pousse e5 ou d5 au bon moment pour gêner les pièces noires.'}
+]},
+{id:'ck',name:'Caro-Kann',side:'b',sub:'avec les Noirs · 1.e4 c6',
+intro:'Contre 1.e4, tu joues 1…c6 puis 2…d5. C’est une défense solide : tu contestes le centre sans enfermer ton fou c8 (contrairement à la Française). Voici les principaux choix des Blancs et comment répondre.',
+lines:[
+{g:'3.Cc3 / 3.Cd2 · Classique',n:'Variante classique 4…Ff5',m:`e4 c6 {Tu prépares …d5 pour contester le centre.} d4 d5 {Tu attaques e4.} Nc3 {Les Blancs défendent e4.} dxe4 {Tu prends : le centre s’ouvre.} Nxe4 Bf5 {L’idée de la Caro-Kann : ton fou sort et chasse le cavalier.} Ng3 Bg6 {Le fou recule mais reste actif.} h4 {Les Blancs menacent h5 pour piéger ton fou.} h6 {Tu lui donnes une case de retraite en h7.} Nf3 Nd7 {Ce cavalier contrôle e5, case clé.} h5 Bh7 Bd3 Bxd3 {Échange les fous : ton meilleur fou contre le leur.} Qxd3 e6 Bd2 Ngf6 O-O-O Be7 {Position solide : tu roqueras petit et joueras …c5 ou …Dc7.}`,
+plan:'Tu es très solide. Roque petit, puis libère ton jeu avec …c5 ou …Dc7 et …c5. Si les Blancs jouent 3.Cd2 au lieu de 3.Cc3, joue exactement la même chose. Piège à connaître : après 4…Cd7 5.De2, ne joue surtout pas 5…Cgf6?? à cause de 6.Cd6 mat !'},
+{g:'3.e5 · Variante d’avance',n:'Système Short 4.Cf3',m:`e4 c6 d4 d5 e5 {La variante d’avance : les Blancs prennent de l’espace.} Bf5 {Sors ton fou AVANT …e6, sinon il sera enfermé.} Nf3 e6 {Tu soutiens d5 ; ton fou est déjà dehors.} Be2 Nd7 {Ce cavalier prépare …c5 et peut aller en b6.} O-O Ne7 {Le cavalier va en f5 ou c6 ; il ne bloque pas ta dame.} c3 c5 {Le coup clé : tu attaques la base de la chaîne de pions blancs (d4).} Nbd2 Nc6`,
+plan:'Attaque la chaîne de pions blancs à sa base avec …c5, et pose tes pièces sur d4 (…Cc6, …Db6). Ne pousse pas …f6 trop tôt.'},
+{g:'3.e5 · Variante d’avance',n:'4.Fd3 : l’échange des fous',m:`e4 c6 d4 d5 e5 Bf5 Bd3 {Les Blancs proposent l’échange de ton bon fou.} Bxd3 Qxd3 e6 {Tes pions sont sur cases blanches, sans souci : ton mauvais fou est parti, mais le leur aussi.} Nf3 c5 {Toujours la même idée : attaque d4.} c3 Nc6 O-O {Tu peux continuer par …Db6 pour attaquer d4 et b2.}`,
+plan:'Joue …c5, …Cc6, …Db6 : tout vise le pion d4. Le cavalier g8 ira en e7 puis f5.'},
+{g:'3.exd5 · Échange',n:'Variante d’échange 4.Fd3',m:`e4 c6 d4 d5 exd5 cxd5 {Toujours reprendre avec le pion c, pour garder un pion au centre.} Bd3 {Le fou vise h7.} Nc6 {Tu développes et mets la pression sur d4.} c3 Nf6 Bf4 Bg4 {Ton fou sort avant …e6.} Qb3 {Les Blancs attaquent b7.} Qd7 {Tu défends b7 simplement.} Nd2 e6 Ngf3 Bd6 {Tu proposes l’échange de leur bon fou f4.} Bxd6 Qxd6 O-O O-O`,
+plan:'Ton plan est l’attaque de minorité, à l’envers du Gambit Dame : …Tab8, …b5, …b4 pour affaiblir c3. Ton cavalier peut aller en e4.'},
+{g:'3.exd5 · Échange',n:'Attaque Panov 4.c4',m:`e4 c6 d4 d5 exd5 cxd5 c4 {L’attaque Panov : les Blancs attaquent d5 tout de suite.} Nf6 Nc3 e6 {Solide : tu soutiens d5 et prépares le développement du fou f8.} Nf3 Be7 cxd5 Nxd5 {Les Blancs ont un pion isolé en d4.} Bd3 Nc6 O-O O-O Re1 Nf6`,
+plan:'Les Blancs ont un pion isolé en d4 : bloque-le avec un cavalier en d5, échange les pièces et vise d4. En finale, ce pion sera une faiblesse.'},
+{g:'3.f3 · Variante fantaisie',n:'3…e6',m:`e4 c6 d4 d5 f3 {La variante fantaisie : les Blancs soutiennent e4 avec un pion.} e6 {Solide : tu soutiens d5. L’idée : …c5 pour casser le centre.} Nc3 Bb4 {Le clouage met la pression sur e4.} a3 Bxc3+ bxc3 c5 {Les Blancs ont des pions doublés : attaque leur centre avec …c5.}`,
+plan:'Frappe le centre avec …c5 et …Cc6, puis …Db6 et …Ce7. Le coup f3 a affaibli le roi blanc et a pris la case f3 au cavalier.'},
+{g:'Autres 2e coups',n:'2.Cc3 : les deux cavaliers',m:`e4 c6 Nc3 d5 {Toujours …d5.} Nf3 Bg4 {Tu cloues le cavalier ; tu l’échangeras.} h3 Bxf3 Qxf3 e6 {Tes pions sont sur cases blanches : ton fou c8 parti, c’est cohérent.} d4 Nf6`,
+plan:'Tu as échangé ton fou contre un cavalier : garde la position fermée, joue …Cbd7, …Fe7 et …O-O. La dame f3 peut devenir une cible.'},
+{g:'Autres 2e coups',n:'2.c4 : la Panov accélérée',m:`e4 c6 c4 d5 {Tu contestes le centre comme d’habitude.} exd5 cxd5 cxd5 Nf6 {Tu reprendras d5 avec le cavalier.} Nc3 Nxd5 Nf3 Nc6 d4 {On retrouve la structure de l’attaque Panov.}`,
+plan:'Même plan que dans la Panov : bloque le pion d4 avec un cavalier en d5, développe (…e6, …Fe7, …O-O) et échange les pièces.'},
+{g:'Autres 2e coups',n:'2.d3 : l’attaque à l’indienne',m:`e4 c6 d3 {Les Blancs jouent un système lent.} d5 Nd2 e5 {Tu prends ta part du centre.} Ngf3 Bd6 g3 Nf6 Bg2 O-O O-O Re8 {Ta tour soutient e5.}`,
+plan:'Ton centre (d5 et e5) est solide. Développe tout, puis gagne de la place à l’aile dame avec …a5 et …a4.'}
+]}
+];
+const PC={"wp":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==","wb":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==","wn":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==","wr":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy0zdi00aDIxdjRIMTJ6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMzQgMTRsLTMgM0gxNGwtMy0zIi8+PHBhdGggZD0iTTMxIDE3djEyLjVIMTRWMTciIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMxIDI5LjVsMS41IDIuNWgtMjBsMS41LTIuNSIvPjxwYXRoIGQ9Ik0xMSAxNGgyMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=","wq":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik04IDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHptMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek00MSAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTE2IDguNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAweiIvPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTRsMiAxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTkgMjZjMCAyIDEuNSAyIDIuNSA0IDEgMS41IDEgMSAuNSAzLjUtMS41IDEtMS41IDIuNS0xLjUgMi41LTEuNSAxLjUuNSAyLjUuNSAyLjUgNi41IDEgMTYuNSAxIDIzIDAgMCAwIDEuNS0xIDAtMi41IDAgMCAuNS0xLjUtMS0yLjUtLjUtMi41LS41LTIgLjUtMy41IDEtMiAyLjUtMiAyLjUtNC04LjUtMS41LTE4LjUtMS41LTI3IDB6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIgZmlsbD0ibm9uZSIvPjwvZz48L3N2Zz4=","wk":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjZNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTEuNSAzN2M1LjUgMy41IDE1LjUgMy41IDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTBWMzd6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==","bp":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==","bb":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiMwMDAiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+","bn":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==","br":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy41LTdsMS41LTIuNWgxN2wxLjUgMi41aC0yMHptLS41IDR2LTRoMjF2NEgxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTE0IDI5LjV2LTEzaDE3djEzSDE0eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTQgMTYuNUwxMSAxNGgyM2wtMyAyLjVIMTR6TTExIDE0VjloNHYyaDVWOWg1djJoNVY5aDR2NUgxMXoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTEyIDM1LjVoMjFtLTIwLTRoMTltLTE4LTJoMTdtLTE3LTEzaDE3TTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=","bq":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi41LTEyLjVMMzEgMjVsLS4zLTE0LjEtNS4yIDEzLjYtMy0xNC41LTMgMTQuNS01LjItMTMuNkwxNCAyNSA2LjUgMTMuNSA5IDI2eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiLz48L2c+PC9zdmc+","bk":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMyIDI5LjVzOC41LTQgNi4wMy05LjY1QzM0LjE1IDE0IDI1IDE4IDIyLjUgMjQuNWwuMDEgMi4xLS4wMS0yLjFDMjAgMTggOS45MDYgMTQgNi45OTcgMTkuODVjLTIuNDk3IDUuNjUgNC44NTMgOSA0Ljg1MyA5IiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiIHN0cm9rZT0iI2VjZWNlYyIvPjwvZz48L3N2Zz4="};
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const img=k=>'data:image/svg+xml;base64,'+PC[k];
+const fr=x=>String(x).replace(/[NBRQK]/g,c=>({N:'C',B:'F',R:'T',Q:'D',K:'R'}[c]));
+let done={};try{done=JSON.parse(LS.get('cours-done')||'{}')||{}}catch(e){done={}}
+const key=(c,l)=>c.id+':'+l.n+':'+l.g;
+let ci=0,li=0,mode='learn',pos=0,sel=null,errs=0,hint=0,flash=null,busy=null,msg=null;
+
+/* ---------- Lignes ---------- */
+function prep(l){
+  if(l.mv)return l;const c=new Chess();l.mv=[];l.fens=[c.fen()];
+  l.m.replace(/\{([^}]*)\}|(\S+)/g,(a,cm,san)=>{if(san){const m=c.move(san);l.mv.push({san:m.san,from:m.from,to:m.to,turn:m.color,c:''});l.fens.push(c.fen())}else l.mv[l.mv.length-1].c=cm;return''});
+  return l;
+}
+COURSES.forEach(c=>c.lines.forEach(prep));
+const C=()=>COURSES[ci],L=()=>C().lines[li],mine=t=>t===C().side;
+const label=(l,i)=>{const m=l.mv[i];return Math.floor(i/2)+1+(m.turn==='w'?'. ':'… ')+fr(m.san)};
+
+/* ---------- Échiquier ---------- */
+const flip=()=>C().side==='b';
+function ctr(sq){const f=sq.charCodeAt(0)-97,r=+sq[1];return[(flip()?7-f:f)+.5,(flip()?r-1:8-r)+.5]}
+function arrow(a,b,col){const p=ctr(a),q=ctr(b),dx=q[0]-p[0],dy=q[1]-p[1],D=Math.hypot(dx,dy),ux=dx/D,uy=dy/D,tx=q[0]-ux*.12,ty=q[1]-uy*.12,hx=tx-ux*.38,hy=ty-uy*.38,w=.27;
+  return`<g opacity=".85"><line x1="${p[0]}" y1="${p[1]}" x2="${hx}" y2="${hy}" stroke="${col}" stroke-width=".17" stroke-linecap="round"/><polygon points="${tx},${ty} ${hx-uy*w},${hy+ux*w} ${hx+uy*w},${hy-ux*w}" fill="${col}"/></g>`}
+function renderBoard(){
+  const l=L(),fen=l.fens[pos],last=pos?l.mv[pos-1]:null,fl=flip(),c=new Chess(fen);
+  const dots=sel?c.moves({square:sel,verbose:true}).map(m=>m.to):[];
+  let sq='',pc='',co='',ov='';
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const f=fl?7-x:x,r=fl?y+1:8-y,n='abcdefgh'[f]+r,lt=(x+y)%2===0;
+    sq+=`<rect x="${x}" y="${y}" width="1" height="1" fill="var(${lt?'--lsq':'--dsq'})"/>`;
+    if(last&&(n===last.from||n===last.to))sq+=`<rect x="${x}" y="${y}" width="1" height="1" fill="rgba(255,214,10,.42)"/>`;
+    if(n===sel)sq+=`<rect x="${x}" y="${y}" width="1" height="1" fill="rgba(93,154,47,.55)"/>`;
+    if(flash&&n===flash.sq)sq+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${flash.col}" opacity=".55"/>`;
+    if(hint>=1&&mode==='train'&&l.mv[pos]&&n===l.mv[pos].from)sq+=`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" fill="none" stroke="var(--hint)" stroke-width=".08" rx=".06"/>`;
+    if(x===0)co+=`<text x=".05" y="${y+.2}" font-size=".19" font-weight="700" fill="${lt?'#9a6b44':'#f2e2c8'}" font-family="Inter,sans-serif">${r}</text>`;
+    if(y===7)co+=`<text x="${x+.83}" y="7.94" font-size=".19" font-weight="700" fill="${lt?'#9a6b44':'#f2e2c8'}" font-family="Inter,sans-serif">${'abcdefgh'[f]}</text>`;
+    const p=c.get(n);if(p)pc+=`<image href="${img(p.color+p.type)}" x="${x+.04}" y="${y+.04}" width=".92" height=".92"/>`;
+    if(dots.includes(n))ov+=p?`<circle cx="${x+.5}" cy="${y+.5}" r=".44" fill="none" stroke="rgba(0,0,0,.25)" stroke-width=".08"/>`:`<circle cx="${x+.5}" cy="${y+.5}" r=".15" fill="rgba(0,0,0,.25)"/>`;
+  }
+  const nx=l.mv[pos];
+  if(mode==='learn'&&nx&&mine(nx.turn))ov+=arrow(nx.from,nx.to,'rgba(93,154,47,.9)');
+  if(mode==='train'&&hint>=2&&nx)ov+=arrow(nx.from,nx.to,'rgba(236,122,0,.95)');
+  $('#board').innerHTML=`<svg viewBox="0 0 8 8" role="img" aria-label="Échiquier">${sq}${co}${pc}${ov}</svg>`;
+}
+
+/* ---------- Coach ---------- */
+const DOT=(col,ch)=>`<span class="dot" style="background:${col}">${ch}</span>`;
+function coachHTML(){
+  const l=L(),N=l.mv.length,c=C();
+  if(msg)return msg;
+  if(mode==='learn'){
+    if(pos===0)return`<div class="t">${DOT('#3f6e1e','?')}${esc(l.n)}</div><p>${esc(l.g)}. Appuie sur <b>Suivant</b> : la flèche verte montre ton coup et le coach explique chaque coup.</p>`;
+    const m=l.mv[pos-1],me=mine(m.turn);
+    let h=`<div class="t">${DOT(me?'var(--ok)':'#6b6f76',me?'✓':'↻')}${esc(label(l,pos-1))}${me?'':' <span class="note">· adversaire</span>'}</div><p>${esc(m.c||(me?'Coup de développement naturel dans cette ligne.':'La réponse habituelle de l’adversaire.'))}</p>`;
+    if(pos===N)h+=`<div class="plan"><b>Le plan à retenir :</b> ${esc(l.plan)}</div>`;
+    return h;
+  }
+  if(pos===N)return`<div class="t">${DOT(errs?'var(--hint)':'var(--ok)','★')}${errs?'Ligne terminée':'Parfait, sans faute !'}</div><p>${errs?`Tu as fait ${errs} erreur${errs>1?'s':''} ou demandé de l’aide. Recommence pour la valider.`:'Cette ligne est validée.'}</p><div class="plan"><b>Le plan :</b> ${esc(l.plan)}</div>`;
+  const nx=l.mv[pos],pv=pos?l.mv[pos-1]:null;
+  if(!mine(nx.turn))return`<div class="t">${DOT('#6b6f76','…')}L’adversaire réfléchit</div><p>${pv&&pv.c&&mine(pv.turn)?esc(pv.c):'&nbsp;'}</p>`;
+  let h=`<div class="t">${DOT('var(--ok)','?')}À toi : que joues-tu ?</div>`;
+  if(pv)h+=`<p><b>${esc(label(l,pos-1))}</b> ${pv.c?'· '+esc(pv.c):''}</p>`;else h+=`<p>${esc(l.n)} · joue ton premier coup sur l’échiquier.</p>`;
+  if(hint>=2)h+=`<p class="note">Indice : la flèche orange montre le coup.</p>`;else if(hint>=1)h+=`<p class="note">Indice : la pièce entourée en orange doit bouger.</p>`;
+  return h;
+}
+function renderStrip(){
+  const l=L(),st=$('#strip');let h='';
+  l.mv.forEach((m,i)=>{if(m.turn==='w')h+=`<span>${Math.floor(i/2)+1}.</span>`;h+=`<b class="${i+1===pos?'on':''}${i+1>pos?' fut':''}">${mode==='train'&&i>=pos?'?':esc(fr(m.san))}</b>`});
+  st.innerHTML=h;const on=st.querySelector('.on');st.scrollLeft=on?on.offsetLeft-st.clientWidth/2:0;
+}
+function renderActs(){
+  const l=L(),N=l.mv.length,nb=$('#aNext');
+  $('#aPrev').disabled=mode!=='learn'||pos===0;
+  $('#aHint').disabled=mode!=='train'||pos>=N||!mine(l.mv[pos].turn)||hint>=2;
+  if(mode==='learn')nb.textContent=pos>=N?'S’entraîner':'Suivant';
+  else nb.textContent=pos>=N?(errs?'Rejouer':'Ligne suivante'):'Solution';
+  nb.disabled=mode==='train'&&pos<N&&!mine(l.mv[pos].turn);
+}
+function renderTree(){
+  const c=C();let h='',g='';
+  c.lines.forEach((l,i)=>{if(l.g!==g){g=l.g;h+=`<h3>${esc(g)}</h3>`}const d=done[key(c,l)];
+    h+=`<button class="ln${i===li?' on':''}" data-l="${i}"><span class="ck${d?' done':''}">${d?'✓':''}</span><span>${esc(l.n)}<small>${esc(l.mv.slice(0,Math.min(l.mv.length,8)).map((m,j)=>(m.turn==='w'?Math.floor(j/2)+1+'.':'')+fr(m.san)).join(' '))}…</small></span></button>`});
+  $('#tree').innerHTML=`<h2 style="padding:10px 0 2px">${esc(c.name)} <span class="note" style="font-family:Inter;font-weight:400">${esc(c.sub)}</span></h2>`+h;
+  $('#intro').textContent=c.intro;
+  $('#picker').innerHTML=COURSES.map((c,i)=>{const n=c.lines.filter(l=>done[key(c,l)]).length;return`<button class="pick${i===ci?' on':''}" data-c="${i}"><b>${esc(c.name)}</b><small>${esc(c.sub)} · ${n}/${c.lines.length} lignes</small><span class="bar"><i style="width:${n/c.lines.length*100}%"></i></span></button>`}).join('');
+}
+function render(){renderBoard();$('#coach').innerHTML=coachHTML();renderStrip();renderActs()}
+
+/* ---------- Déroulement ---------- */
+function reset(){clearTimeout(busy);busy=null;pos=0;sel=null;errs=0;hint=0;flash=null;msg=null;render();if(mode==='train')autoplay()}
+function autoplay(){
+  const l=L();clearTimeout(busy);
+  if(pos<l.mv.length&&!mine(l.mv[pos].turn)){busy=setTimeout(()=>{busy=null;pos++;flash=null;render();autoplay()},pos===0?500:750)}
+  else if(pos>=l.mv.length&&!errs){done[key(C(),l)]=true;LS.set('cours-done',JSON.stringify(done));renderTree()}
+}
+function setLine(i){li=i;LS.set('cours-pos',ci+':'+li);renderTree();reset();if(innerWidth<900)$('.stage').scrollIntoView({behavior:'smooth'})}
+function nextLine(){const c=C();let n=c.lines.findIndex((l,i)=>i>li&&!done[key(c,l)]);if(n<0)n=c.lines.findIndex(l=>!done[key(c,l)]);if(n<0)n=(li+1)%c.lines.length;setLine(n)}
+function setMode(m){mode=m;for(const b of document.querySelectorAll('.mode button'))b.classList.toggle('on',b.dataset.m===m);reset()}
+function tryMove(from,to){
+  const l=L(),nx=l.mv[pos];const c=new Chess(l.fens[pos]);
+  const mv=c.move({from,to,promotion:'q'});if(!mv)return false;
+  sel=null;
+  if(mv.san===nx.san){pos++;msg=null;hint=0;flash={sq:to,col:'#5d9a2f'};render();autoplay();return true}
+  errs++;hint=Math.max(hint,1);flash={sq:to,col:'#d7263d'};
+  msg=`<div class="t">${DOT('var(--bad)','✗')}${esc(fr(mv.san))} n’est pas le coup de la ligne</div><p>Ce n’est pas forcément mauvais, mais dans cette ligne on joue autre chose. Regarde la pièce entourée en orange et réessaie.</p>`;
+  const b=$('#board');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');
+  render();setTimeout(()=>{flash=null;renderBoard()},600);return true;
+}
+$('#board').addEventListener('click',e=>{
+  if(mode!=='train')return;const l=L();if(pos>=l.mv.length||!mine(l.mv[pos].turn)||busy)return;
+  const r=$('#board').getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);
+  if(x<0||x>7||y<0||y>7)return;const fl=flip(),n='abcdefgh'[fl?7-x:x]+(fl?y+1:8-y);
+  const c=new Chess(l.fens[pos]),p=c.get(n);
+  if(sel&&sel!==n&&tryMove(sel,n))return;
+  sel=p&&p.color===C().side&&sel!==n?n:null;renderBoard();
+});
+$('#aNext').onclick=()=>{const l=L(),N=l.mv.length;
+  if(mode==='learn'){if(pos>=N){setMode('train');return}pos++;render();return}
+  if(pos>=N){errs?reset():nextLine();return}
+  if(mine(l.mv[pos].turn)){errs++;hint=2;msg=null;const m=l.mv[pos];pos++;hint=0;flash={sq:m.to,col:'#ec7a00'};render();setTimeout(()=>{flash=null;renderBoard()},700);autoplay()}};
+$('#aPrev').onclick=()=>{if(mode==='learn'&&pos>0){pos--;render()}};
+$('#aHint').onclick=()=>{hint=Math.min(2,hint+1);errs++;msg=null;render()};
+$('#aRestart').onclick=reset;
+document.querySelector('.mode').onclick=e=>{const b=e.target.closest('[data-m]');if(b&&b.dataset.m!==mode)setMode(b.dataset.m)};
+$('#tree').onclick=e=>{const b=e.target.closest('[data-l]');if(b)setLine(+b.dataset.l)};
+$('#picker').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;ci=+b.dataset.c;li=0;renderTree();reset()};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if(e.key==='ArrowRight'&&mode==='learn')$('#aNext').click();if(e.key==='ArrowLeft')$('#aPrev').click()});
+
+/* ---------- Démarrage ---------- */
+$('#avatar').innerHTML=`<img src="${img('wn')}" alt="Coach">`;
+{const s=(LS.get('cours-pos')||'').split(':');if(COURSES[+s[0]]){ci=+s[0];if(COURSES[ci].lines[+s[1]])li=+s[1]}}
+if(typeof Chess==='undefined')$('#coach').textContent='Impossible de charger la bibliothèque d’échecs. Recharge la page.';
+else{renderTree();reset()}
+}
+</script>
+</body></html>
