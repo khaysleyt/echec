@@ -236,12 +236,12 @@ table.ct tr.z td:nth-child(n+2){color:var(--mute);font-weight:400}
   <div class="stage">
     <div class="tsub"><button data-s="bot" class="on">Contre un bot</button><button data-s="libre">Mode libre</button></div>
     <div class="hbar" id="tevbar"><i></i><b></b></div>
-    <div class="coachrow"><div class="avatar" id="tavatar"></div><div class="coach bubble" id="tcoach" aria-live="polite"></div></div>
     <div class="bwrap">
       <div class="pbar t" id="ttop"></div>
       <div class="board play" id="tboard"></div>
       <div class="pbar b" id="tbot2"></div>
     </div>
+    <div class="coachrow"><div class="avatar" id="tavatar"></div><div class="coach bubble" id="tcoach" aria-live="polite"></div></div>
     <div class="tacts">
       <button id="thint">💡 Indice</button>
       <button id="tback">↶ Reprendre</button>
@@ -973,7 +973,7 @@ function tContinue(){if(!T||!T.pendBot)return;T.pendBot=null;tRender();tBotPlay(
 function tAccuracy(){const mv=T.hist.filter(e=>!e.isBot&&e.cls);if(!mv.length)return null;return mv.reduce((s,e)=>s+(e.cls==='book'?100:Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*e.drop)-3.1669))),0)/mv.length}
 
 /* --- Training render --- */
-function tRender(){if(!T)return;tRenderBoard();tRenderCoach();tRenderMoves();tRenderEvalBar();tRenderPlayers();tRenderStat();$('#thint').disabled=!T||T.busy||!!T.over;$('#tback').disabled=!T||T.busy||!T.hist.length}
+function tRender(){if(!T)return;const sy=window.scrollY;tRenderBoard();tRenderCoach();tRenderMoves();tRenderEvalBar();tRenderPlayers();tRenderStat();$('#thint').disabled=!T||T.busy||!!T.over;$('#tback').disabled=!T||T.busy||!T.hist.length;window.scrollTo(0,sy)}
 function tRenderBoard(){
   if(!T)return;const fl=tFlipped(),last=T.hist.length?T.hist[T.hist.length-1]:null;
   const hl=last?[last.from,last.to]:[],hc=last&&last.cls?CLS[last.cls].c:undefined;
